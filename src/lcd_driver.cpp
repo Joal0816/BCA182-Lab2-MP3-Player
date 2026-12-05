@@ -177,9 +177,11 @@ static void lcd_fsmc_init(void) {
 }
 
 void lcd_init(void) {
-    if (!s_lcd_mutex) {
-        s_lcd_mutex = xSemaphoreCreateRecursiveMutex();
-    }
+    /* Do not create the mutex here: xSemaphoreCreateRecursiveMutex() enters a
+     * FreeRTOS critical section, and uxCriticalNesting is not initialized
+     * until vTaskStartScheduler(). That would leave BASEPRI masking SysTick
+     * and hang later HAL_Delay() calls. lcd_lock() creates it lazily after the
+     * scheduler is running. */
 
     /* 1. Configure all FSMC and LCD GPIO pins and peripheral clocks */
     HAL_FSMC_MspInit();

@@ -8,17 +8,54 @@
 #include "rtos_timer_interface.h"
 
 #include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
 
 #ifndef NATIVE_TEST
 #include "stm32f4xx_hal.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "semphr.h"
 #include "hardware_config.h"
 
 extern ADC_HandleTypeDef s_hadc1;
+extern UART_HandleTypeDef huart1;
 static PlayerContext s_player;
 static Timeout s_confirm_timeout;
 static Ticker s_second_ticker;
+static SemaphoreHandle_t s_log_mutex = NULL;
+
+static void app_log(const char* fmt, ...) {
+    char buf[96];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
+
+    if (s_log_mutex) {
+        xSemaphoreTake(s_log_mutex, portMAX_DELAY);
+    }
+    HAL_UART_Transmit(&huart1, (uint8_t*)buf, (uint16_t)strlen(buf), HAL_MAX_DELAY);
+    if (s_log_mutex) {
+        xSemaphoreGive(s_log_mutex);
+    }
+}
+
+/* Two consecutive stable samples at 20 ms = 40 ms debounce. */
+typedef struct {
+    bool stable;
+    uint8_t count;
+} DebouncedButton;
+
+static bool debounce_update(DebouncedButton* button, bool raw) {
+    if (raw == button->stable) {
+        button->count = 0;
+    } else if (++button->count >= 2) {
+        button->stable = raw;
+        button->count = 0;
+    }
+    return button->stable;
+}
 
 static void set_rgb_leds(PlayerState state) {
     switch (state) {
@@ -215,19 +252,51 @@ void polling_buttons(void *pvParameters) {
 
     player_init(&s_player);
 
-    bool prev_btn1 = false;
-    bool prev_user = false;
+    /* Start the debounce state from the pins so a key held at boot does not
+     * synthesize a press event. */
+    DebouncedButton btn1_db = {
+        (HAL_GPIO_ReadPin(BTN1_PORT, BTN1_PIN) == GPIO_PIN_RESET) ||
+        (HAL_GPIO_ReadPin(ONBOARD_BTN1_PORT, ONBOARD_BTN1_PIN) == GPIO_PIN_RESET), 0};
+    DebouncedButton btn2_db = {
+        (HAL_GPIO_ReadPin(BTN2_PORT, BTN2_PIN) == GPIO_PIN_RESET) ||
+        (HAL_GPIO_ReadPin(ONBOARD_BTN2_PORT, ONBOARD_BTN2_PIN) == GPIO_PIN_RESET), 0};
+    DebouncedButton btn3_db = {
+        (HAL_GPIO_ReadPin(BTN3_PORT, BTN3_PIN) == GPIO_PIN_RESET) ||
+        (HAL_GPIO_ReadPin(ONBOARD_BTN3_PORT, ONBOARD_BTN3_PIN) == GPIO_PIN_RESET), 0};
+    DebouncedButton btn4_db = {
+        (HAL_GPIO_ReadPin(BTN4_PORT, BTN4_PIN) == GPIO_PIN_RESET) ||
+        (HAL_GPIO_ReadPin(ONBOARD_BTN4_PORT, ONBOARD_BTN4_PIN) == GPIO_PIN_RESET), 0};
+    DebouncedButton user_db = {(HAL_GPIO_ReadPin(USER_BTN_PORT, USER_BTN_PIN) == GPIO_PIN_RESET), 0};
+
+    bool prev_btn1 = btn1_db.stable;
+    bool prev_user = user_db.stable;
+
+    /* Create after the scheduler starts; FreeRTOS mutex creation before
+     * vTaskStartScheduler() leaves uxCriticalNesting uninitialized. */
+    if (!s_log_mutex) {
+        s_log_mutex = xSemaphoreCreateMutex();
+    }
+
+    app_log("[APP] polling started\r\n");
 
     for (;;) {
-        // Read buttons
-        // Active-low push buttons with pull-ups
-        bool btn1_pressed = (HAL_GPIO_ReadPin(BTN1_PORT, BTN1_PIN) == GPIO_PIN_RESET);
-        bool btn2_val = (HAL_GPIO_ReadPin(BTN2_PORT, BTN2_PIN) == GPIO_PIN_SET);
-        bool btn3_val = (HAL_GPIO_ReadPin(BTN3_PORT, BTN3_PIN) == GPIO_PIN_SET);
-        bool btn4_val = (HAL_GPIO_ReadPin(BTN4_PORT, BTN4_PIN) == GPIO_PIN_SET);
+        /* Active-low selection inputs: external P2 buttons or on-board keys. */
+        bool btn1_pressed = debounce_update(&btn1_db,
+            (HAL_GPIO_ReadPin(BTN1_PORT, BTN1_PIN) == GPIO_PIN_RESET) ||
+            (HAL_GPIO_ReadPin(ONBOARD_BTN1_PORT, ONBOARD_BTN1_PIN) == GPIO_PIN_RESET));
+        bool btn2_val = debounce_update(&btn2_db,
+            (HAL_GPIO_ReadPin(BTN2_PORT, BTN2_PIN) == GPIO_PIN_RESET) ||
+            (HAL_GPIO_ReadPin(ONBOARD_BTN2_PORT, ONBOARD_BTN2_PIN) == GPIO_PIN_RESET));
+        bool btn3_val = debounce_update(&btn3_db,
+            (HAL_GPIO_ReadPin(BTN3_PORT, BTN3_PIN) == GPIO_PIN_RESET) ||
+            (HAL_GPIO_ReadPin(ONBOARD_BTN3_PORT, ONBOARD_BTN3_PIN) == GPIO_PIN_RESET));
+        bool btn4_val = debounce_update(&btn4_db,
+            (HAL_GPIO_ReadPin(BTN4_PORT, BTN4_PIN) == GPIO_PIN_RESET) ||
+            (HAL_GPIO_ReadPin(ONBOARD_BTN4_PORT, ONBOARD_BTN4_PIN) == GPIO_PIN_RESET));
 
-        // User button (PA0, active-high)
-        bool user_pressed = (HAL_GPIO_ReadPin(USER_BTN_PORT, USER_BTN_PIN) == GPIO_PIN_SET);
+        /* External USER on PA0 (P2 pin 12) is active-low to GND. */
+        bool user_pressed = debounce_update(&user_db,
+            HAL_GPIO_ReadPin(USER_BTN_PORT, USER_BTN_PIN) == GPIO_PIN_RESET);
 
         // Detect user button rising edge
         if (user_pressed && !prev_user) {
@@ -239,19 +308,22 @@ void polling_buttons(void *pvParameters) {
             curr = player_get_state(&s_player);
             taskEXIT_CRITICAL();
 
-            if (prev == PLAYER_STATE_CONFIRMING && curr != PLAYER_STATE_CONFIRMING) {
+            bool cancelled = (prev == PLAYER_STATE_CONFIRMING && curr != PLAYER_STATE_CONFIRMING);
+            if (cancelled) {
                 // Selection cancelled: stop the 5s timers immediately
+                app_log("[BTN] cancel\r\n");
                 s_confirm_timeout.detach();
                 s_second_ticker.detach();
-            }
-
-            if (curr == PLAYER_STATE_PLAYING) {
+            } else if (curr == PLAYER_STATE_PLAYING) {
                 if (prev == PLAYER_STATE_STOPPED) {
+                    app_log("[BTN] play %u\r\n", (unsigned)player_get_current_song(&s_player));
                     audio_engine_play_song(player_get_current_song(&s_player));
                 } else {
+                    app_log("[BTN] resume\r\n");
                     audio_engine_resume();
                 }
             } else if (curr == PLAYER_STATE_PAUSED) {
+                app_log("[BTN] pause\r\n");
                 audio_engine_pause();
             }
         }
@@ -268,13 +340,16 @@ void polling_buttons(void *pvParameters) {
                 confirmed_idx = player_get_current_song(&s_player);
             } else {
                 // Select candidate song using binary buttons 2-4
-                uint8_t cand_idx = decode_active_low_buttons(btn2_val, btn3_val, btn4_val);
+                // (btn*_val are already "pressed" booleans, active-low inputs)
+                uint8_t cand_idx = decode_binary_buttons(btn2_val, btn3_val, btn4_val);
                 player_handle_event(&s_player, PLAYER_EVENT_BTN1_SELECT, cand_idx);
+                app_log("[BTN] select %u\r\n", (unsigned)cand_idx);
             }
             taskEXIT_CRITICAL();
 
             if (state == PLAYER_STATE_CONFIRMING) {
                 // Confirm selection: stop timers, then play the confirmed song
+                app_log("[BTN] confirm %u\r\n", (unsigned)confirmed_idx);
                 s_confirm_timeout.detach();
                 s_second_ticker.detach();
                 audio_engine_play_song(confirmed_idx);
@@ -293,14 +368,61 @@ void polling_buttons(void *pvParameters) {
 void adjust_volume(void *pvParameters) {
     (void)pvParameters;
 
+    uint8_t filtered_vol = 0;
+    bool have_filter = false;
+    uint8_t last_logged = 0xFF;
+    uint8_t stable_candidate = 0;
+    uint8_t stable_count = 0;
+
     for (;;) {
-        HAL_ADC_Start(&s_hadc1);
-        if (HAL_ADC_PollForConversion(&s_hadc1, 10) == HAL_OK) {
-            uint32_t raw_adc = HAL_ADC_GetValue(&s_hadc1);
-            uint8_t vol = scale_adc_to_volume((uint16_t)raw_adc);
-            audio_engine_set_volume(vol);
+        /* Median of 8 conversions rejects spikes; EMA smooths the result. */
+        uint16_t samples[8];
+        uint8_t count = 0;
+        for (int i = 0; i < 8; i++) {
+            HAL_ADC_Start(&s_hadc1);
+            if (HAL_ADC_PollForConversion(&s_hadc1, 10) == HAL_OK) {
+                samples[count++] = (uint16_t)HAL_ADC_GetValue(&s_hadc1);
+            }
+            HAL_ADC_Stop(&s_hadc1);
         }
-        HAL_ADC_Stop(&s_hadc1);
+
+        if (count > 0) {
+            for (uint8_t i = 1; i < count; i++) {
+                uint16_t key = samples[i];
+                uint8_t j = i;
+                while (j > 0 && samples[j - 1] > key) {
+                    samples[j] = samples[j - 1];
+                    j--;
+                }
+                samples[j] = key;
+            }
+            uint16_t median = samples[count / 2];
+            uint8_t vol = scale_adc_to_volume(median);
+
+            if (!have_filter) {
+                filtered_vol = vol;
+                have_filter = true;
+            } else {
+                filtered_vol = (uint8_t)(((uint16_t)filtered_vol * 7 + vol + 4) / 8);
+            }
+            audio_engine_set_volume(filtered_vol);
+
+            if (filtered_vol == stable_candidate) {
+                if (stable_count < 255) stable_count++;
+            } else {
+                stable_candidate = filtered_vol;
+                stable_count = 0;
+            }
+
+            bool stable = (stable_count >= 3);
+            bool changed = (last_logged == 0xFF) ||
+                           (stable_candidate > (uint8_t)(last_logged + 2)) ||
+                           ((uint8_t)(stable_candidate + 2) < last_logged);
+            if (stable && changed) {
+                app_log("[VOL] %u%%\r\n", (unsigned)stable_candidate);
+                last_logged = stable_candidate;
+            }
+        }
 
         vTaskDelay(pdMS_TO_TICKS(100));
     }

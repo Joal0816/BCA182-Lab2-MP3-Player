@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 980" width="1000" height="980" preserveAspectRatio="xMidYMid meet" role="img" aria-label="RT-Spark complete external wiring diagram">
+  <style>
+    svg {
+      --c1: #2563eb;
+      --c2: #16a34a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      color: #0f172a;
+    }
+    text {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+  </style>
+  <g font-size="14" fill="currentColor">
+    <text x="500" y="30" text-anchor="middle" font-size="21" font-weight="700">RT-Spark complete wiring diagram</text>
+    <text x="500" y="52" text-anchor="middle" font-size="12" fill="var(--muted)">LCD, on-board keys, and ST-Link UART stay on the board. The parts below are external.</text>
+    <text x="40" y="76" font-size="12" fill="var(--muted)">P2 pin 1 is the square pad nearest the Wi-Fi module. Verify it with a multimeter before wiring.</text>
+
+    <!-- Legend -->
+    <line x1="690" y1="72" x2="720" y2="72" stroke="var(--c1)" stroke-width="2"/>
+    <text x="728" y="76" font-size="12">signal</text>
+    <line x1="790" y1="72" x2="820" y2="72" stroke="var(--muted)" stroke-width="2"/>
+    <text x="828" y="76" font-size="12">GND</text>
+    <line x1="870" y1="72" x2="900" y2="72" stroke="var(--c2)" stroke-width="2"/>
+    <text x="908" y="76" font-size="12">3.3V</text>
+
+    <!-- P2 header block -->
+    <rect x="40" y="100" width="260" height="700" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+    <text x="170" y="120" text-anchor="middle" font-size="14" font-weight="600">P2 header - grouped by function</text>
+
+    <g font-size="11" fill="var(--muted)">
+      <text x="56" y="145">BUTTONS B1-B4</text>
+      <text x="56" y="320">USER PLAY/PAUSE</text>
+      <text x="56" y="390">STATUS LEDS</text>
+      <text x="56" y="560">VOLUME</text>
+      <text x="56" y="700">AUDIO</text>
+    </g>
+
+    <g font-size="14">
+      <text x="56" y="200">16</text><text x="110" y="200">PG0</text>
+      <text x="56" y="230">19</text><text x="110" y="230">PG1</text>
+      <text x="56" y="260">22</text><text x="110" y="260">PG2</text>
+      <text x="56" y="290">21</text><text x="110" y="290">PG3</text>
+      <text x="56" y="375">12</text><text x="110" y="375">PA0</text>
+      <text x="56" y="460">23</text><text x="110" y="460">PG5</text>
+      <text x="56" y="495">26</text><text x="110" y="495">PG6</text>
+      <text x="56" y="530">28</text><text x="110" y="530">PG7</text>
+      <text x="56" y="640">11</text><text x="110" y="640">PA1</text>
+      <text x="56" y="770">5</text><text x="110" y="770">PB6</text>
+    </g>
+    <!-- Group boxes -->
+    <rect x="320" y="130" width="560" height="180" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="336" y="150" font-size="14" font-weight="600">4 SONG BUTTONS</text>
+    <text x="336" y="166" font-size="11" fill="var(--muted)">OPTIONAL - on-board LEFT/DOWN/UP/RIGHT already do this</text>
+
+    <rect x="320" y="315" width="560" height="70" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+    <text x="336" y="334" font-size="14" font-weight="600">USER BUTTON</text>
+    <text x="336" y="350" font-size="11" fill="var(--muted)">required - press connects PA0 to GND</text>
+
+    <rect x="320" y="390" width="560" height="150" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+    <text x="336" y="410" font-size="14" font-weight="600">STATUS LEDS</text>
+    <text x="336" y="426" font-size="11" fill="var(--muted)">active HIGH - anode through 330 ohm, cathode to GND</text>
+
+    <rect x="320" y="545" width="560" height="155" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+    <text x="336" y="565" font-size="14" font-weight="600">VOLUME</text>
+    <text x="336" y="581" font-size="11" fill="var(--muted)">10 kohm linear pot - middle pin is the wiper</text>
+
+    <rect x="320" y="705" width="560" height="85" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+    <text x="336" y="725" font-size="14" font-weight="600">AUDIO</text>
+    <text x="336" y="741" font-size="11" fill="var(--muted)">passive piezo - 100 ohm in series</text>
+
+    <!-- Signal wires -->
+    <g stroke="var(--c1)" stroke-width="2" fill="none" stroke-linecap="round">
+      <line x1="300" y1="195" x2="400" y2="195"/><line x1="470" y1="195" x2="920" y2="195"/>
+      <line x1="300" y1="225" x2="400" y2="225"/><line x1="470" y1="225" x2="920" y2="225"/>
+      <line x1="300" y1="255" x2="400" y2="255"/><line x1="470" y1="255" x2="920" y2="255"/>
+      <line x1="300" y1="285" x2="400" y2="285"/><line x1="470" y1="285" x2="920" y2="285"/>
+      <line x1="300" y1="370" x2="400" y2="370"/><line x1="470" y1="370" x2="920" y2="370"/>
+      <line x1="300" y1="455" x2="380" y2="455"/><line x1="440" y1="455" x2="480" y2="455"/><line x1="510" y1="455" x2="920" y2="455"/>
+      <line x1="300" y1="490" x2="380" y2="490"/><line x1="440" y1="490" x2="480" y2="490"/><line x1="510" y1="490" x2="920" y2="490"/>
+      <line x1="300" y1="525" x2="380" y2="525"/><line x1="440" y1="525" x2="480" y2="525"/><line x1="510" y1="525" x2="920" y2="525"/>
+      <line x1="300" y1="640" x2="680" y2="640"/>
+      <line x1="300" y1="770" x2="380" y2="770"/><line x1="440" y1="770" x2="480" y2="770"/><line x1="540" y1="770" x2="920" y2="770"/>
+    </g>
+
+    <!-- Buttons -->
+    <g stroke="var(--fg)" stroke-width="2" fill="none" stroke-linecap="round">
+      <circle cx="400" cy="195" r="4"/><circle cx="470" cy="195" r="4"/><line x1="418" y1="183" x2="452" y2="183"/>
+      <circle cx="400" cy="225" r="4"/><circle cx="470" cy="225" r="4"/><line x1="418" y1="213" x2="452" y2="213"/>
+      <circle cx="400" cy="255" r="4"/><circle cx="470" cy="255" r="4"/><line x1="418" y1="243" x2="452" y2="243"/>
+      <circle cx="400" cy="285" r="4"/><circle cx="470" cy="285" r="4"/><line x1="418" y1="273" x2="452" y2="273"/>
+      <circle cx="400" cy="370" r="4"/><circle cx="470" cy="370" r="4"/><line x1="418" y1="358" x2="452" y2="358"/>
+    </g>
+    <g font-size="13" font-weight="600">
+      <text x="435" y="177" text-anchor="middle">B1</text>
+      <text x="435" y="207" text-anchor="middle">B2</text>
+      <text x="435" y="237" text-anchor="middle">B3</text>
+      <text x="435" y="267" text-anchor="middle">B4</text>
+    </g>
+    <g font-size="11" fill="var(--muted)">
+      <text x="480" y="177">PG0 pin 16</text>
+      <text x="480" y="207">PG1 pin 19</text>
+      <text x="480" y="237">PG2 pin 22</text>
+      <text x="480" y="267">PG3 pin 21</text>
+      <text x="480" y="362">PA0 pin 12</text>
+    </g>
+
+    <!-- LEDs -->
+    <g stroke="var(--fg)" stroke-width="2" fill="none" stroke-linecap="round">
+      <rect x="380" y="447" width="60" height="16"/>
+      <path d="M480 447 L480 463 L510 455 Z"/><line x1="510" y1="447" x2="510" y2="463"/>
+      <rect x="380" y="482" width="60" height="16"/>
+      <path d="M480 482 L480 498 L510 490 Z"/><line x1="510" y1="482" x2="510" y2="498"/>
+      <rect x="380" y="517" width="60" height="16"/>
+      <path d="M480 517 L480 533 L510 525 Z"/><line x1="510" y1="517" x2="510" y2="533"/>
+    </g>
+    <g font-size="11" fill="var(--muted)">
+      <text x="410" y="441" text-anchor="middle">330 ohm</text>
+      <text x="410" y="476" text-anchor="middle">330 ohm</text>
+      <text x="410" y="511" text-anchor="middle">330 ohm</text>
+      <text x="520" y="459" fill="#dc2626">RED</text>
+      <text x="520" y="494" fill="#15803d">GREEN</text>
+      <text x="520" y="529" fill="#1d4ed8">BLUE</text>
+    </g>
+
+    <!-- Potentiometer -->
+    <g stroke="var(--c2)" stroke-width="2" fill="none" stroke-linecap="round">
+      <circle cx="810" cy="590" r="4"/>
+      <line x1="806" y1="590" x2="730" y2="590"/>
+    </g>
+    <text x="820" y="585" font-size="12">3.3V</text>
+    <text x="820" y="601" font-size="11" fill="var(--muted)">P2 pin 1 or 17</text>
+
+    <g stroke="var(--fg)" stroke-width="2" fill="none" stroke-linecap="round">
+      <rect x="700" y="590" width="60" height="90"/>
+      <line x1="730" y1="590" x2="730" y2="600"/>
+      <line x1="730" y1="670" x2="730" y2="690"/>
+      <line x1="680" y1="640" x2="700" y2="640"/>
+      <path d="M692 634 L700 640 L692 646"/>
+      <line x1="730" y1="690" x2="920" y2="690"/>
+    </g>
+    <text x="770" y="630" font-size="13">10 kohm</text>
+    <text x="770" y="646" font-size="11" fill="var(--muted)">linear pot</text>
+    <text x="640" y="633" font-size="11" fill="var(--muted)">wiper</text>
+
+    <!-- Piezo -->
+    <g stroke="var(--fg)" stroke-width="2" fill="none" stroke-linecap="round">
+      <rect x="380" y="762" width="60" height="16"/>
+      <path d="M480 762 L500 762 L515 752 L515 788 L500 778 L480 778 Z"/>
+      <path d="M522 758 q8 12 0 24"/>
+    </g>
+    <text x="410" y="756" text-anchor="middle" font-size="11" fill="var(--muted)">100 ohm</text>
+    <text x="545" y="763" font-size="13">PIEZO</text>
+    <text x="545" y="781" font-size="11" fill="var(--muted)">passive</text>
+
+    <!-- GND rail -->
+    <g stroke="var(--muted)" stroke-width="2" fill="none" stroke-linecap="round">
+      <line x1="920" y1="160" x2="920" y2="780"/>
+      <line x1="905" y1="780" x2="935" y2="780"/>
+      <line x1="911" y1="788" x2="929" y2="788"/>
+      <line x1="917" y1="796" x2="923" y2="796"/>
+    </g>
+    <g fill="var(--muted)">
+      <circle cx="920" cy="195" r="3"/><circle cx="920" cy="225" r="3"/>
+      <circle cx="920" cy="255" r="3"/><circle cx="920" cy="285" r="3"/>
+      <circle cx="920" cy="370" r="3"/><circle cx="920" cy="455" r="3"/>
+      <circle cx="920" cy="490" r="3"/><circle cx="920" cy="525" r="3"/>
+      <circle cx="920" cy="690" r="3"/><circle cx="920" cy="770" r="3"/>
+    </g>
+    <text x="990" y="126" text-anchor="end" font-size="13">GND rail</text>
+    <text x="990" y="142" text-anchor="end" font-size="11" fill="var(--muted)">P2 pins 6/14/20/25/39</text>
+
+    <!-- Parts checklist -->
+    <rect x="40" y="815" width="920" height="155" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+    <text x="58" y="840" font-size="14" font-weight="600">PARTS CHECKLIST</text>
+    <g font-size="12" fill="var(--muted)">
+      <text x="58" y="862">MINIMUM: 1 USER button, 3 LEDs (red/green/blue), 3 x 330 ohm, 1 x 10 kohm linear pot,</text>
+      <text x="58" y="880">1 passive piezo, 1 x 100 ohm, breadboard, jumper wires.</text>
+      <text x="58" y="902">OPTIONAL: 4 song buttons on P2 pins 16/19/22/21 to GND; the on-board LEFT/DOWN/UP/RIGHT already work.</text>
+      <text x="58" y="924">LED: long leg (+) to the resistor, short leg (-) to GND. Button: one side to the pin, one side to GND.</text>
+      <text x="58" y="946">Pot: outer legs to 3.3V and GND, middle wiper to PA1. Never put 5V on a GPIO.</text>
+      <text x="58" y="968">Audio: passive piezo is easiest. For an 8 ohm speaker, use an NPN transistor driver.</text>
+    </g>
+  </g>
+</svg>

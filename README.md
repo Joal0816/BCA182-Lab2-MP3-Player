@@ -1,5 +1,7 @@
 # Laboratory Activity 2: Personal MP3 Player
 
+Full report: [docs/BCA182_Lab2_Report.pdf](docs/BCA182_Lab2_Report.pdf).
+
 ## Course Information
 - **Course:** BCA 182 – Embedded Systems Programming
 - **Institution:** Mindanao State University – Iligan Institute of Technology (MSU-IIT)
@@ -16,7 +18,7 @@ This project implements a multi-threaded embedded MP3/audio player adhering stri
 - **Song Selection:** 8 distinct musical pieces playable via external binary push buttons.
 - **Binary Input:** Buttons 2, 3, and 4 represent a 3-bit binary number ($2^2, 2^1, 2^0$) indexing songs 0 through 7.
 - **Selection & Confirmation:** Button 1 selects the candidate song. A 5-second countdown window is displayed; pressing Button 1 again confirms the choice. If left untouched for 5 seconds, the countdown times out and the player reverts to normal operation.
-- **Playback Control:** On-board `USER_BUTTON` toggles between Play and Pause.
+- **Playback Control:** An external `USER` button on PA0 (P2 pin 12, active-low to GND) toggles between Play and Pause. The four on-board keys can substitute for B1-B4 during bench testing.
 - **RGB LED Feedback:**
   - **Blue LED:** Song is actively playing.
   - **Red LED:** Player is paused.
@@ -38,18 +40,35 @@ This project implements a multi-threaded embedded MP3/audio player adhering stri
 
 | Peripheral | Board Pin / Net | MCU Pin | Configuration / Notes |
 | :--- | :--- | :--- | :--- |
-| **Button 1 (Select/Confirm)** | External Header | `PB0` | Active-LOW, internal pull-up / external 330 $\Omega$ pull-up |
-| **Button 2 (Bit 2 - MSB)** | External Header | `PB1` | Active-LOW, internal pull-up |
-| **Button 3 (Bit 1)** | External Header | `PB2` | Active-LOW, internal pull-up |
-| **Button 4 (Bit 0 - LSB)** | External Header | `PB3` | Active-LOW, internal pull-up |
-| **User Button (Play/Pause)** | On-board KEY0 | `PA0` | Active-HIGH (internal pull-down) |
-| **Potentiometer (Volume)** | Header `A0` | `PA1` | ADC1 Channel 1 (12-bit resolution: 0–4095) |
-| **Red LED** | On-board / Ext | `PF11` | Active-HIGH indicator (Song Paused) |
-| **Green LED** | On-board / Ext | `PF14` | Active-HIGH indicator (Changing Song) |
-| **Blue LED** | On-board / Ext | `PF12` | Active-HIGH indicator (Song Playing) |
-| **Audio Output** | PWM Audio Pin | `PB8` | TIM4 Channel 3 PWM / Tone Generator |
+| **Button 1 (Select/Confirm)** | P2 pin 16 or on-board LEFT | `PG0` or `PC0` | Active-LOW, internal pull-up; button to GND |
+| **Button 2 (Bit 2 - MSB)** | P2 pin 19 or on-board DOWN | `PG1` or `PC1` | Active-LOW, internal pull-up; button to GND |
+| **Button 3 (Bit 1)** | P2 pin 22 or on-board UP | `PG2` or `PC5` | Active-LOW, internal pull-up; button to GND |
+| **Button 4 (Bit 0 - LSB)** | P2 pin 21 or on-board RIGHT | `PG3` or `PC4` | Active-LOW, internal pull-up; button to GND |
+| **User Button (Play/Pause)** | P2 pin 12 | `PA0` | Active-LOW; button to GND (internal pull-up). |
+| **Potentiometer (Volume)** | P2 pin 11 | `PA1` | ADC1 Channel 1; wiper to PA1, ends to 3.3 V/GND |
+| **Red LED** | P2 pin 23 | `PG5` | Active-HIGH; 330 $\Omega$ to GND |
+| **Green LED** | P2 pin 26 | `PG6` | Active-HIGH; 330 $\Omega$ to GND |
+| **Blue LED** | P2 pin 28 | `PG7` | Active-HIGH; 330 $\Omega$ to GND |
+| **Audio Output** | P2 pin 5 | `PB6` | TIM4 Channel 1 PWM; 100 $\Omega$ + speaker to GND. Does not use the ES8388 jack. |
 | **LCD Parallel Port** | FSMC 8080 Bus | `PD/PE/PF/PG` | 240x240 ST7789 IPS LCD display |
 | **UART TX / RX** | USART1 | `PA9` / `PA10` | 115200 baud, 8-N-1 |
+
+> **Board notes:** P2 is the 20x2 header on the right edge of the RT-Spark. GND pins include 6, 14, 20, 25, and 39; 3.3 V is on pins 1 and 17. The on-board keys are `LEFT=PC0`, `DOWN=PC1`, `UP=PC5`, `RIGHT=PC4`; they act as B1-B4 in bench mode. The on-board RGB LED is active-LOW and is not used; the lab uses external active-HIGH LEDs on PG5/PG6/PG7. Button 1 no longer uses PB0, so the on-board buzzer net is free.
+
+### 2.1 Minimum Bench Components
+
+The board's LCD, ST-Link UART, and four on-board keys work without extra parts. The following are needed for the full lab demo:
+
+| Part | Qty | Connection / notes |
+| :--- | :-- | :--- |
+| External pushbutton | 1 | USER play/pause: `PA0` (P2 pin 12) to GND |
+| Red, green, blue LEDs | 3 | `PG5` (pin 23), `PG6` (26), `PG7` (28); each through 330 $\Omega$ to GND |
+| 10 k$\Omega$ potentiometer | 1 | Wiper to `PA1` (pin 11); ends to 3.3 V and GND |
+| Speaker or piezo | 1 | `PB6` (pin 5) → 100 $\Omega$ → speaker → GND |
+| Breadboard + jumpers | 1 set | Use 3.3 V (pins 1/17) and GND (6/14/20/25/39) |
+| Four external buttons | optional | B1-B4 on P2 pins 16/19/22/21 to GND; the on-board keys already substitute |
+
+The on-board ES8388 codec and 3.5 mm jack are **not** used by this firmware; audio is the `PB6` PWM tone output. If the speaker is a dynamic 8 $\Omega$ type, drive it through an NPN transistor (1 k$\Omega$ base resistor) instead of loading the GPIO; a piezo is fine with the 100 $\Omega$ resistor.
 
 ---
 
@@ -75,7 +94,7 @@ pio run -e black_f407zg
 ```
 - **Target:** STM32F407ZGT6
 - **Result:** Successfully compiles with 0 errors and 0 warnings.
-- **Footprint:** ~35 KB Flash (3.4%), ~41 KB RAM (32.0%).
+- **Footprint:** 37,152 B Flash (3.5%), 41,924 B RAM (32.0%).
 
 ### Native Unit Tests
 ```bash
@@ -87,6 +106,7 @@ pio test -e native
   3. `test_volume_scaling`: Verifies 12-bit ADC quantization to 0–100% volume and gain scaling.
   4. `test_state_machine`: Verifies all player states (`STOPPED`, `PLAYING`, `PAUSED`, `CONFIRMING`), Button 1 confirmation, countdown decrements, and 5-second timeout auto-reverts.
 - **Test Results:** 18/18 test cases passing.
+- **Host prerequisite:** `gcc` and `g++` must be on `PATH` (MinGW-w64/MSYS2 on Windows). The target ARM toolchain is not used for native tests.
 
 ### Static Code Analysis
 ```bash
@@ -104,13 +124,13 @@ Flash with `pio run -e black_f407zg -t upload`, then open a serial terminal at 1
 | # | Action | Expected result | Lab requirement |
 | :-- | :--- | :--- | :--- |
 | 1 | Power on | LCD shows boot screen, UART prints the usage instructions | UART instructions, LCD init |
-| 2 | Wait / idle | UART stays quiet, board enters sleep (low power) between events | Sleep mode |
-| 3 | Leave all buttons released, press Button 1 | Candidate = song 1 (binary 000) shown in green confirmation screen | Binary selection (all low = first song) |
-| 4 | Hold Buttons 2+3 (binary 110), press Button 1 | Candidate = Symphony No. 40 shown; green LED on; 5 s countdown ticks | Song select + confirmation message + green LED |
+| 2 | Wait / idle | UART prints `[APP] polling started` and an initial `[VOL] n%` line, then stays quiet; board enters sleep between events | Sleep mode |
+| 3 | Leave all buttons released, press Button 1 (on-board LEFT or `PG0`, P2 pin 16) | Candidate = song 1 (binary 000) shown in green confirmation screen | Binary selection (all low = first song) |
+| 4 | Hold B2 (on-board DOWN or `PG1`, pin 19) + B3 (on-board UP or `PG2`, pin 22) (binary 110), press Button 1 | Candidate = Symphony No. 40 shown; green LED on; 5 s countdown ticks | Song select + confirmation message + green LED |
 | 5 | Press Button 1 again within 5 s | Song starts, blue LED on, LCD shows title + composer | Confirm + playing state |
 | 6 | Do nothing for 5 s after selecting (new selection) | Countdown expires, previous playback continues normally | 5-second Timeout |
-| 7 | Press USER button | Playback pauses, red LED on, LCD shows PAUSED | USER stop/play + red LED |
-| 8 | Press USER button again | Playback resumes, blue LED on | USER stop/play |
-| 9 | Turn the potentiometer | Volume % bar on LCD changes, loudness changes | Volume control |
-| 10 | Confirm any song and hold the speaker to your ear | Notes play at the tempo of the selected song, loop when finished | Ticker-driven music playback |
-| 11 | Check UART terminal | Instructions block printed at boot (115200 8-N-1) | UART instructions |
+| 7 | Press USER on PA0 (P2 pin 12) to GND | Playback pauses, red LED on, LCD shows PAUSED, UART prints `[BTN] pause` | USER stop/play + red LED |
+| 8 | Press USER again | Playback resumes from the current note, blue LED on, UART prints `[BTN] resume` | USER stop/play |
+| 9 | Turn the potentiometer on PA1 (P2 pin 11) | Volume % bar on LCD changes, loudness changes | Volume control |
+| 10 | Confirm any song and listen to the speaker on PB6 (P2 pin 5) | Notes play at the tempo of the selected song, loop when finished | Ticker-driven music playback |
+| 11 | Check UART terminal | Instructions block at boot (115200 8-N-1), plus `[BTN]`, `[VOL]`, and `[APP]` event lines during use | UART instructions |

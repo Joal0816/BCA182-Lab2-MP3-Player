@@ -68,8 +68,8 @@ void HAL_TIM_PWM_MspInit(TIM_HandleTypeDef *htim) {
         __HAL_RCC_TIM4_CLK_ENABLE();
         __HAL_RCC_GPIOB_CLK_ENABLE();
 
-        /* PB8 - TIM4_CH3 */
-        GPIO_InitStruct.Pin = GPIO_PIN_8;
+        /* PB6 - TIM4_CH1 (P2 pin 5, external speaker) */
+        GPIO_InitStruct.Pin = GPIO_PIN_6;
         GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
         GPIO_InitStruct.Pull = GPIO_NOPULL;
         GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -92,7 +92,7 @@ void HAL_TIM_PWM_MspInit(TIM_HandleTypeDef *htim) {
 void HAL_TIM_PWM_MspDeInit(TIM_HandleTypeDef *htim) {
     if (htim->Instance == TIM4) {
         __HAL_RCC_TIM4_CLK_DISABLE();
-        HAL_GPIO_DeInit(GPIOB, GPIO_PIN_8);
+        HAL_GPIO_DeInit(GPIOB, GPIO_PIN_6);
     } else if (htim->Instance == TIM14) {
         __HAL_RCC_TIM14_CLK_DISABLE();
         HAL_GPIO_DeInit(GPIOF, GPIO_PIN_9);

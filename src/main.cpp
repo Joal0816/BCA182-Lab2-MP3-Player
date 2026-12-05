@@ -53,27 +53,35 @@ static void MX_GPIO_Init(void) {
 
     __HAL_RCC_GPIOA_CLK_ENABLE();
     __HAL_RCC_GPIOB_CLK_ENABLE();
-    __HAL_RCC_GPIOF_CLK_ENABLE();
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    __HAL_RCC_GPIOG_CLK_ENABLE();
 
-    /* Buttons 1-4: PB0, PB1, PB2, PB3 (Active LOW with internal pull-up) */
+    /* Buttons 1-4: PG0, PG1, PG2, PG3 (active LOW with internal pull-up) */
     GPIO_InitStruct.Pin = BTN1_PIN | BTN2_PIN | BTN3_PIN | BTN4_PIN;
     GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
     GPIO_InitStruct.Pull = GPIO_PULLUP;
-    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+    HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
-    /* User Button: PA0 (Active HIGH with internal pull-down) */
+    /* User Button: external PA0 (active LOW to GND with pull-up) */
     GPIO_InitStruct.Pin = USER_BTN_PIN;
     GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-    GPIO_InitStruct.Pull = GPIO_PULLDOWN;
+    GPIO_InitStruct.Pull = GPIO_PULLUP;
     HAL_GPIO_Init(USER_BTN_PORT, &GPIO_InitStruct);
 
-    /* RGB LEDs: PF11 (Red), PF14 (Green), PF12 (Blue) */
-    HAL_GPIO_WritePin(GPIOF, LED_RED_PIN | LED_GREEN_PIN | LED_BLUE_PIN, GPIO_PIN_RESET);
+    /* On-board keys as B1-B4: PC0/LEFT, PC1/DOWN, PC5/UP, PC4/RIGHT */
+    GPIO_InitStruct.Pin = ONBOARD_BTN1_PIN | ONBOARD_BTN2_PIN |
+                          ONBOARD_BTN3_PIN | ONBOARD_BTN4_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+    GPIO_InitStruct.Pull = GPIO_PULLUP;
+    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+    /* RGB LEDs: PG5 (Red), PG6 (Green), PG7 (Blue), active HIGH */
+    HAL_GPIO_WritePin(LED_RED_PORT, LED_RED_PIN | LED_GREEN_PIN | LED_BLUE_PIN, GPIO_PIN_RESET);
     GPIO_InitStruct.Pin = LED_RED_PIN | LED_GREEN_PIN | LED_BLUE_PIN;
     GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-    HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
+    HAL_GPIO_Init(LED_RED_PORT, &GPIO_InitStruct);
 }
 
 static void MX_ADC1_Init(void) {
@@ -173,19 +181,23 @@ static void print_instructions(void) {
     printf(" STM32F407ZG Personal MP3 Player\r\n");
     printf("========================================\r\n");
     printf("Controls:\r\n");
-    printf("  - User Button (PA0): Play / Pause\r\n");
-    printf("  - Buttons 2-4 (PB1-PB3): Binary Song Select [0-7]\r\n");
-    printf("  - Button 1 (PB0): Select Song / Confirm (5s timeout)\r\n");
-    printf("  - Potentiometer (PA1): Volume Control [0-100%%]\r\n");
-    printf("Status LEDs:\r\n");
-    printf("  - RED   (PF11): Paused\r\n");
-    printf("  - BLUE  (PF12): Playing\r\n");
-    printf("  - GREEN (PF14): Song Confirming\r\n");
+    printf("  - B1: on-board LEFT or PG0(p16)\r\n");
+    printf("  - B2: on-board DOWN or PG1(p19)\r\n");
+    printf("  - B3: on-board UP   or PG2(p22)\r\n");
+    printf("  - B4: on-board RIGHT or PG3(p21)\r\n");
+    printf("  - USER (Play/Pause): PA0(p12) to GND\r\n");
+    printf("  - Potentiometer PA1(p11): Volume Control [0-100%%]\r\n");
+    printf("Status LEDs (active HIGH):\r\n");
+    printf("  - RED PG5(p23): Paused\r\n");
+    printf("  - GREEN PG6(p26): Confirming\r\n");
+    printf("  - BLUE PG7(p28): Playing\r\n");
+    printf("  - Speaker PB6(p5): 100 ohm to GND\r\n");
     printf("========================================\r\n");
 }
 
 int main(void) {
     HAL_Init();
+    setvbuf(stdout, NULL, _IONBF, 0);
     SystemClock_Config();
     HAL_NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_4);
 

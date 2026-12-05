@@ -9,37 +9,51 @@
 extern "C" {
 #endif
 
-/* Buttons Configuration (Pull-up resistor setup, active LOW) */
+/* Buttons on the P2 20x2 header (active LOW with internal pull-up).
+ * P2 pins: PG0=16, PG1=19, PG2=22, PG3=21. Button to GND. */
 #define BTN1_PIN                    GPIO_PIN_0
-#define BTN1_PORT                   GPIOB
+#define BTN1_PORT                   GPIOG
 
 #define BTN2_PIN                    GPIO_PIN_1
-#define BTN2_PORT                   GPIOB
+#define BTN2_PORT                   GPIOG
 
 #define BTN3_PIN                    GPIO_PIN_2
-#define BTN3_PORT                   GPIOB
+#define BTN3_PORT                   GPIOG
 
 #define BTN4_PIN                    GPIO_PIN_3
-#define BTN4_PORT                   GPIOB
+#define BTN4_PORT                   GPIOG
 
-/* User button (PA0 on STM32F407 boards, active HIGH with pull-down) */
+/* External user button (PA0, P2 pin 12, active LOW to GND with pull-up) */
 #define USER_BTN_PIN                GPIO_PIN_0
 #define USER_BTN_PORT               GPIOA
 
-/* RGB LED Configuration (Active HIGH by default)
- * Moved Red to PF11 and Blue to PF12 to avoid conflict with LCD Backlight (PF9).
- */
-#define LED_RED_PIN                 GPIO_PIN_11
-#define LED_RED_PORT                GPIOF
+/* Bench mode: the four on-board keys can act as B1-B4.
+ * LEFT=PC0 (B1), DOWN=PC1 (B2), UP=PC5 (B3), RIGHT=PC4 (B4).
+ * All active LOW with internal pull-up. */
+#define ONBOARD_BTN1_PIN            GPIO_PIN_0
+#define ONBOARD_BTN1_PORT           GPIOC
+#define ONBOARD_BTN2_PIN            GPIO_PIN_1
+#define ONBOARD_BTN2_PORT           GPIOC
+#define ONBOARD_BTN3_PIN            GPIO_PIN_5
+#define ONBOARD_BTN3_PORT           GPIOC
+#define ONBOARD_BTN4_PIN            GPIO_PIN_4
+#define ONBOARD_BTN4_PORT           GPIOC
 
-#define LED_GREEN_PIN               GPIO_PIN_14
-#define LED_GREEN_PORT              GPIOF
+/* External RGB LEDs on the P2 header (active HIGH).
+ * P2 pins: PG5=23 (red), PG6=26 (green), PG7=28 (blue).
+ * LED anode -> 330 ohm -> pin; cathode -> GND. */
+#define LED_RED_PIN                 GPIO_PIN_5
+#define LED_RED_PORT                GPIOG
 
-#define LED_BLUE_PIN                GPIO_PIN_12
-#define LED_BLUE_PORT               GPIOF
+#define LED_GREEN_PIN               GPIO_PIN_6
+#define LED_GREEN_PORT              GPIOG
 
-/* Audio Buzzer / Speaker Pin (PB8 / TIM4_CH3) */
-#define AUDIO_PIN                   GPIO_PIN_8
+#define LED_BLUE_PIN                GPIO_PIN_7
+#define LED_BLUE_PORT               GPIOG
+
+/* Audio speaker on P2 pin 5: PB6 / TIM4_CH1 (AF2).
+ * PB6 -> 100 ohm -> speaker -> GND. */
+#define AUDIO_PIN                   GPIO_PIN_6
 #define AUDIO_PORT                  GPIOB
 
 /* Potentiometer ADC Pin (PA1 / ADC1 Channel 1) */

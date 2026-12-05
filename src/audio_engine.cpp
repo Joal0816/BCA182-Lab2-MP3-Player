@@ -17,7 +17,7 @@ static uint32_t s_note_ms_remaining = 0;
 static void audio_set_frequency(float freq_hz, float volume_gain) {
     if (freq_hz <= 0.0f || volume_gain <= 0.001f) {
         // Silence
-        __HAL_TIM_SET_COMPARE(&s_htim4, TIM_CHANNEL_3, 0);
+        __HAL_TIM_SET_COMPARE(&s_htim4, TIM_CHANNEL_1, 0);
         return;
     }
 
@@ -31,38 +31,55 @@ static void audio_set_frequency(float freq_hz, float volume_gain) {
 
     __HAL_TIM_SET_PRESCALER(&s_htim4, prescaler);
     __HAL_TIM_SET_AUTORELOAD(&s_htim4, arr);
-    __HAL_TIM_SET_COMPARE(&s_htim4, TIM_CHANNEL_3, ccr);
+    __HAL_TIM_SET_COMPARE(&s_htim4, TIM_CHANNEL_1, ccr);
 }
 
-static void audio_advance_note(void) {
+/* Apply TIM4 settings for the note at s_note_idx without changing timing. */
+static void audio_apply_current_note(void) {
+    if (!s_active_song || s_note_idx >= (uint16_t)s_active_song->length) {
+        audio_set_frequency(0, 0);
+        return;
+    }
+
+    float note_period_ms = s_active_song->note[s_note_idx];
+    float freq = (note_period_ms > 0.0f) ? (1000.0f / note_period_ms) : 0.0f;
+    audio_set_frequency(freq, volume_get_gain());
+}
+
+/* Start the note at s_note_idx and load its full duration. */
+static void audio_start_current_note(void) {
     if (!s_playing || !s_active_song) {
         audio_set_frequency(0, 0);
         return;
     }
 
-    if (s_note_idx >= s_active_song->length) {
-        // Loop back to beginning for MP3 player replay
+    if (s_note_idx >= (uint16_t)s_active_song->length) {
         s_note_idx = 0;
     }
 
-    float note_period_ms = s_active_song->note[s_note_idx];
-    float beat_val = s_active_song->beat[s_note_idx];
-    float tempo = s_active_song->tempo;
-
-    float freq = (note_period_ms > 0.0f) ? (1000.0f / note_period_ms) : 0.0f;
-    float gain = volume_get_gain();
-
-    audio_set_frequency(freq, gain);
+    audio_apply_current_note();
 
     // Duration in seconds: beat * tempo * 4.0
-    float duration_s = beat_val * tempo * 4.0f;
+    float duration_s = s_active_song->beat[s_note_idx] * s_active_song->tempo * 4.0f;
     if (duration_s < 0.02f) duration_s = 0.02f;
-
-    s_note_idx++;
 
     // Remaining time for this note, consumed by the 1 ms music Ticker
     s_note_ms_remaining = (uint32_t)(duration_s * 1000.0f);
     if (s_note_ms_remaining == 0) s_note_ms_remaining = 1;
+}
+
+/* Advance to the next note, looping at the end of the song. */
+static void audio_next_note(void) {
+    if (!s_playing || !s_active_song) {
+        audio_set_frequency(0, 0);
+        return;
+    }
+
+    s_note_idx++;
+    if (s_note_idx >= (uint16_t)s_active_song->length) {
+        s_note_idx = 0;
+    }
+    audio_start_current_note();
 }
 
 /* Music sequencer step, called repeatedly by the Ticker interface (lab
@@ -74,7 +91,7 @@ static void audio_ticker_cb(void) {
         s_note_ms_remaining--;
     }
     if (s_note_ms_remaining == 0) {
-        audio_advance_note();
+        audio_next_note();
     }
 }
 
@@ -103,8 +120,8 @@ void audio_engine_init(void) {
     sConfigOC.Pulse = 0;
     sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
-    HAL_TIM_PWM_ConfigChannel(&s_htim4, &sConfigOC, TIM_CHANNEL_3);
-    HAL_TIM_PWM_Start(&s_htim4, TIM_CHANNEL_3);
+    HAL_TIM_PWM_ConfigChannel(&s_htim4, &sConfigOC, TIM_CHANNEL_1);
+    HAL_TIM_PWM_Start(&s_htim4, TIM_CHANNEL_1);
 }
 
 void audio_engine_play_song(uint8_t song_index) {
@@ -112,12 +129,14 @@ void audio_engine_play_song(uint8_t song_index) {
     if (!s_active_song) return;
 
     s_note_idx = 0;
+    s_note_ms_remaining = 0;
     s_playing = true;
-    audio_advance_note();
+    audio_start_current_note();
     s_note_ticker.attach_ms(audio_ticker_cb, 1);
 }
 
 void audio_engine_pause(void) {
+    // Keep s_note_idx and s_note_ms_remaining so resume continues the note.
     s_playing = false;
     s_note_ticker.detach();
     audio_set_frequency(0, 0);
@@ -128,7 +147,13 @@ void audio_engine_resume(void) {
     // don't re-trigger the current note or disturb the pending note timer.
     if (!s_active_song || s_playing) return;
     s_playing = true;
-    audio_advance_note();
+
+    if (s_note_ms_remaining == 0) {
+        // Paused exactly on a note boundary: start the next note.
+        audio_next_note();
+    } else {
+        audio_apply_current_note();
+    }
     s_note_ticker.attach_ms(audio_ticker_cb, 1);
 }
 
@@ -142,10 +167,8 @@ void audio_engine_stop(void) {
 
 void audio_engine_set_volume(uint8_t volume_percent) {
     volume_set_level(volume_percent);
-    if (s_playing && s_active_song && s_note_idx > 0) {
-        float note_period = s_active_song->note[s_note_idx - 1];
-        float freq = (note_period > 0.0f) ? (1000.0f / note_period) : 0.0f;
-        audio_set_frequency(freq, volume_percent_to_gain(volume_percent));
+    if (s_playing && s_active_song) {
+        audio_apply_current_note();
     }
 }
 

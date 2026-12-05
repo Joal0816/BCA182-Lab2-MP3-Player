@@ -44,7 +44,7 @@ void Timeout::attach_ms(timer_callback_fn callback, uint32_t delay_ms) {
 
 void Timeout::detach() {
     if (m_timer && xTimerIsTimerActive(m_timer)) {
-        xTimerStop(m_timer, portMAX_DELAY);
+        xTimerStop(m_timer, 0);
     }
 }
 
@@ -94,7 +94,7 @@ void Ticker::attach_ms(timer_callback_fn callback, uint32_t period_ms) {
 
 void Ticker::detach() {
     if (m_timer && xTimerIsTimerActive(m_timer)) {
-        xTimerStop(m_timer, portMAX_DELAY);
+        xTimerStop(m_timer, 0);
     }
 }
 
