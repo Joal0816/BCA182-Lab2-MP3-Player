@@ -123,6 +123,8 @@ pio check -e black_f407zg --severity high --severity medium
 Run through this once on the RT-Spark board to verify every lab requirement on hardware.
 Flash with `pio run -e black_f407zg -t upload`, then open a serial terminal at 115200 baud.
 
+Bench demo video: [evidence/hardware/BCA182_Lab2_Demo_2026-12-18.mp4](evidence/hardware/BCA182_Lab2_Demo_2026-12-18.mp4) (cropped 720×512, 49.6 s; board, breadboard with piezo/LEDs visible, controls, LED states).
+
 **Bench status (2026-12-18/19):** LCD, on-board keys, selection/confirm, play/pause, UART logs, pot volume %, volume-scaled buzzer feedback, 3 external RGB LEDs (PG5/PG6/PG7 via 330 Ω), and PB6 PWM (LED test) are verified on the board. The external passive piezo produced no output in direct tests and is omitted; audio feedback uses the onboard PB0 active buzzer. External pushbuttons are omitted (on-board LEFT/DOWN/UP = B1/B2/B3, RIGHT = USER; external B4 only enables binary bit 0). The ABI-001-RC/ES8388 jack speaker, 5 s timeout visual revert, and external wired buttons remain unverified / documented deviations.
 
 | # | Action | Expected result | Lab requirement |

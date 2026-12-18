@@ -73,6 +73,11 @@ The tests cover binary decoding, song metadata, volume scaling, and the
 PLAYING/PAUSED/CONFIRMING/STOPPED state machine.
 
 On-board bench check (2026-12-18, RT-Spark Spark-1 HW V1.1, COM7 UART):
+- Bench demo video (cropped to board/breadboard, 49.6 s):
+  `evidence/hardware/BCA182_Lab2_Demo_2026-12-18.mp4`. Shows the running
+  board, breadboard with piezo/LEDs visible, button interaction, and LED
+  state changes; the external piezo is visible but not demonstrated as
+  producing sound.
 - Firmware upload verified OK; boot banner, LCD init (`ID 0x81B3`), UART
   instructions, `[APP] polling started` observed.
 - UART capture confirmed B1–B4 pin events (`[IN]`), B1 select/confirm
