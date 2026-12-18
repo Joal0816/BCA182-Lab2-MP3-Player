@@ -94,11 +94,14 @@ On-board bench check (2026-12-18, RT-Spark Spark-1 HW V1.1, COM7 UART):
   required external buttons.
 - **Verified on the board:** LCD playlist UI, on-board keys
   (LEFT/DOWN/UP/RIGHT), B1 select/confirm, play/pause, UART logs,
-  potentiometer volume % (PA1), and volume-scaled buzzer fallback.
-- **Not yet wired/verified (required items):** external red/green/blue LEDs
-  on PG5/PG6/PG7 with 330 Ω, external B1–B4/USER buttons on PG0–PG3/PA0,
-  5 s timeout visual revert, and melody through a speaker on PB6 or the
-  ES8388 jack.
+  potentiometer volume % (PA1), volume-scaled buzzer fallback, external RGB
+  LEDs wired on PG5/PG6/PG7 through 330 Ω (red paused indication confirmed),
+  and PB6 PWM output confirmed by driving an LED from PB6.
+- **Omitted / not verified:** external passive piezo produced no output in
+  direct PB6/3.3 V tests, so the external speaker/piezo was omitted from the
+  demo; external B1–B4/USER buttons on PG0–PG3/PA0; 5 s timeout visual
+  revert; ES8388 3.5 mm jack path (not implemented). Audio feedback in the
+  demo comes from the onboard PB0 active buzzer (note-onset ticks).
 - Audio uses the PB6 PWM tone path, not the ES8388 codec/3.5 mm jack. The PWM
   path is documented in the README; instructor approval or an ES8388 port is
   still required if the jack is mandatory. The PB0 onboard active buzzer is
