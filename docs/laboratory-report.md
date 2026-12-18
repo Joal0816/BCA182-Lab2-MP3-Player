@@ -87,6 +87,18 @@ On-board bench check (2026-12-18, RT-Spark Spark-1 HW V1.1, COM7 UART):
 
 ## 6. Deviations and pending hardware evidence
 
+- **Required hardware (Lab PDF §2/§3.1):** breadboard, 4 × 330 Ω, 4 external
+  push buttons + 5 external push buttons total, 1 × 100 Ω, 10 kΩ
+  potentiometer, ABI-001-RC speaker via the 3.5 mm jack, 3 external RGB
+  LEDs, and the LCD. The on-board keys are a bench substitute, not the
+  required external buttons.
+- **Verified on the board:** LCD playlist UI, on-board keys
+  (LEFT/DOWN/UP/RIGHT), B1 select/confirm, play/pause, UART logs,
+  potentiometer volume % (PA1), and volume-scaled buzzer fallback.
+- **Not yet wired/verified (required items):** external red/green/blue LEDs
+  on PG5/PG6/PG7 with 330 Ω, external B1–B4/USER buttons on PG0–PG3/PA0,
+  5 s timeout visual revert, and melody through a speaker on PB6 or the
+  ES8388 jack.
 - Audio uses the PB6 PWM tone path, not the ES8388 codec/3.5 mm jack. The PWM
   path is documented in the README; instructor approval or an ES8388 port is
   still required if the jack is mandatory. The PB0 onboard active buzzer is

@@ -57,18 +57,18 @@ This project implements a multi-threaded embedded MP3/audio player adhering stri
 
 > **Board notes:** P2 is the 20x2 header on the right edge of the RT-Spark. GND pins include 6, 14, 20, 25, and 39; 3.3 V is on pins 1 and 17. The on-board keys are `LEFT=PC0` (B1), `DOWN=PC1` (B2), `UP=PC5` (B3), `RIGHT=PC4` (USER play/pause). The on-board RGB LED is active-LOW and is not used; the lab uses external active-HIGH LEDs on PG5/PG6/PG7. Button 1 no longer uses PB0; the onboard active buzzer on PB0 ticks note onsets as an audible fallback.
 
-### 2.1 Minimum Bench Components
+### 2.1 Required Lab Hardware
 
-The board's LCD, ST-Link UART, and four on-board keys work without extra parts. The following are needed for the full lab demo:
+The Lab Activity 2 PDF §2/§3.1 hardware list requires external parts: breadboard, 4 × 330 $\Omega$ resistors, 4 external push buttons, 1 × 100 $\Omega$ resistor, 1 × 10 k$\Omega$ potentiometer, 1 × ABI-001-RC speaker, 3 external LEDs (RGB), and 5 external push buttons total. The board supplies the STM32, LCD, and UART; on-board keys are a **bench substitute only**, not a replacement for the graded wiring.
 
 | Part | Qty | Connection / notes |
 | :--- | :-- | :--- |
-| External pushbutton | 1 | USER play/pause: `PA0` (P2 pin 12) to GND (optional; on-board RIGHT also works) |
-| Red, green, blue LEDs | 3 | `PG5` (pin 23), `PG6` (26), `PG7` (28); each through 330 $\Omega$ to GND |
-| 10 k$\Omega$ potentiometer | 1 | Wiper to `PA1` (pin 11); ends to 3.3 V and GND |
-| Speaker or piezo | 1 | `PB6` (pin 5) → 100 $\Omega$ → speaker → GND |
+| External pushbuttons B1–B4 | 4 | Lab requirement: P2 pins 16/19/22/21 (PG0–PG3) to GND; on-board LEFT/DOWN/UP substitute B1–B3 for bench testing; B4 is external only |
+| External USER pushbutton | 1 | Lab requirement: `PA0` (P2 pin 12) to GND; on-board RIGHT is a bench substitute only |
+| Red, green, blue LEDs | 3 | Lab requirement: `PG5` (pin 23), `PG6` (26), `PG7` (28); each through 330 $\Omega$ to GND |
+| 10 k$\Omega$ potentiometer | 1 | Lab requirement: wiper to `PA1` (pin 11); ends to 3.3 V and GND (wired and verified) |
+| Speaker (ABI-001-RC) | 1 | Lab requirement: via 3.5 mm ES8388 jack. Current firmware instead drives `PB6` (pin 5) → 100 $\Omega$ → piezo/speaker → GND (documented deviation); onboard PB0 buzzer only ticks note onsets |
 | Breadboard + jumpers | 1 set | Use 3.3 V (pins 1/17) and GND (6/14/20/25/39) |
-| Four external buttons | optional | B1-B4 on P2 pins 16/19/22/21 to GND; on-board LEFT/DOWN/UP substitute B1-B3, B4 is external only |
 
 The on-board ES8388 codec and 3.5 mm jack are **not** used by this firmware; audio is the `PB6` PWM tone output. If the speaker is a dynamic 8 $\Omega$ type, drive it through an NPN transistor (1 k$\Omega$ base resistor) instead of loading the GPIO; a piezo is fine with the 100 $\Omega$ resistor.
 
@@ -122,6 +122,8 @@ pio check -e black_f407zg --severity high --severity medium
 
 Run through this once on the RT-Spark board to verify every lab requirement on hardware.
 Flash with `pio run -e black_f407zg -t upload`, then open a serial terminal at 115200 baud.
+
+**Bench status (2026-12-18):** LCD, keys, selection/confirm, play/pause, UART logs, and pot volume % are verified on the board. External RGB LEDs, the ABI-001-RC/ES8388 speaker path (currently PB6 PWM + PB0 buzzer fallback), the 5 s timeout visual revert, and external wired buttons remain unverified / documented deviations.
 
 | # | Action | Expected result | Lab requirement |
 | :-- | :--- | :--- | :--- |
