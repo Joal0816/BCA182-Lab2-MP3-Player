@@ -100,6 +100,6 @@ On-board bench check (2026-12-18, RT-Spark Spark-1 HW V1.1, COM7 UART):
   audible melody on a PB6 speaker/piezo (buzzer fallback confirmed working).
 - Potentiometer volume verified on PA1 (percentage tracks rotation; note
   that a passive piezo's loudness is largely independent of PWM duty cycle).
-- The generated wiring guide image `docs/RT-Spark STM32 Wiring Guide.png`
-  contains a wrong PA0 assignment (lists PA0 under status LEDs, omits USER);
-  use `docs/wiring.svg` / README wiring table as authoritative.
+- `docs/wiring.svg` / the README wiring table are the authoritative wiring
+  diagram. The earlier generated `RT-Spark STM32 Wiring Guide.png` was
+  removed because its PA0/status-LED assignment was wrong.
