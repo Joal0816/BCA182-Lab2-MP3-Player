@@ -15,18 +15,20 @@ Full report: [docs/BCA182_Lab2_Report.pdf](docs/BCA182_Lab2_Report.pdf).
 
 This project implements a multi-threaded embedded MP3/audio player adhering strictly to all requirements in **Laboratory Activity 2: Personal MP3 Player**:
 
-- **Song Selection:** 8 distinct musical pieces playable via external binary push buttons.
-- **Binary Input:** Buttons 2, 3, and 4 represent a 3-bit binary number ($2^2, 2^1, 2^0$) indexing songs 0 through 7.
-- **Selection & Confirmation:** Button 1 selects the candidate song. A 5-second countdown window is displayed; pressing Button 1 again confirms the choice. If left untouched for 5 seconds, the countdown times out and the player reverts to normal operation.
-- **Playback Control:** An external `USER` button on PA0 (P2 pin 12, active-low to GND) toggles between Play and Pause. The four on-board keys can substitute for B1-B4 during bench testing.
+- **Song Selection:** 8 distinct musical pieces playable via binary push buttons and playlist taps.
+- **Binary Input:** Buttons 2, 3, and 4 represent a 3-bit binary number ($2^2, 2^1, 2^0$) indexing songs 0 through 7. Hold a B2-B4 combination and press B1 (lab procedure), or tap DOWN for next and UP for previous to move the playlist cursor.
+- **Selection & Confirmation:** Button 1 selects the highlighted song. A 5-second countdown window is displayed; pressing Button 1 again confirms the choice. If left untouched for 5 seconds, the countdown times out and the player reverts to normal operation.
+- **Playback Control:** `USER` (external button on PA0 / P2 pin 12 to GND, or the on-board RIGHT key PC4) toggles Play/Pause/Stop. On-board LEFT/DOWN/UP substitute B1/B2/B3; external B4 stays on PG3 (P2 pin 21).
 - **RGB LED Feedback:**
   - **Blue LED:** Song is actively playing.
   - **Red LED:** Player is paused.
   - **Green LED:** Changing/selecting a song (5-second confirmation window active).
 - **LCD Display (Protected via Mutex):**
-  - Displays the active song title and composer during playback.
-  - Displays interactive confirmation messages and a 5-second countdown when changing songs.
+  - Modern dark playlist UI: header with state chip, all 8 tracks with live cursor/selection highlighting, animated equalizer bars on the active track while playing, bottom mini-player with title, composer, volume bar/percentage.
+  - Confirmation screen: green candidate row, `Ns  B1:OK  USER:Cancel` prompt, and a 5-second countdown bar.
 - **Volume Control:** 12-bit ADC reads an external potentiometer (pin `A0` / `PA1`) to dynamically modulate output volume (0% to 100%).
+- **LED Matrix (extra):** Onboard 19-LED SK6805 matrix (PF2 enable, PA7 data) shows a per-song color: dim when stopped, full color when playing, red when paused, candidate color while confirming, live color during binary preview.
+- **Onboard Buzzer Fallback:** PB0 active buzzer ticks on each note onset (duration 1–25 ms scaled by volume) so playback is audible without an external speaker; full melody is on PB6 PWM.
 - **UART Interface:** Transmits interactive operating instructions and status updates over USART1 (115200 baud).
 - **Concurrency & RTOS:** Implemented using 3 dedicated FreeRTOS threads:
   1. `update_lcd_leds_thread`: Manages display updates under mutex lock and drives RGB LEDs.
@@ -43,7 +45,7 @@ This project implements a multi-threaded embedded MP3/audio player adhering stri
 | **Button 1 (Select/Confirm)** | P2 pin 16 or on-board LEFT | `PG0` or `PC0` | Active-LOW, internal pull-up; button to GND |
 | **Button 2 (Bit 2 - MSB)** | P2 pin 19 or on-board DOWN | `PG1` or `PC1` | Active-LOW, internal pull-up; button to GND |
 | **Button 3 (Bit 1)** | P2 pin 22 or on-board UP | `PG2` or `PC5` | Active-LOW, internal pull-up; button to GND |
-| **Button 4 (Bit 0 - LSB)** | P2 pin 21 or on-board RIGHT | `PG3` or `PC4` | Active-LOW, internal pull-up; button to GND |
+| **Button 4 (Bit 0 - LSB)** | P2 pin 21 | `PG3` | Active-LOW, internal pull-up; button to GND (external only) |
 | **User Button (Play/Pause)** | P2 pin 12 | `PA0` | Active-LOW; button to GND (internal pull-up). |
 | **Potentiometer (Volume)** | P2 pin 11 | `PA1` | ADC1 Channel 1; wiper to PA1, ends to 3.3 V/GND |
 | **Red LED** | P2 pin 23 | `PG5` | Active-HIGH; 330 $\Omega$ to GND |
@@ -53,7 +55,7 @@ This project implements a multi-threaded embedded MP3/audio player adhering stri
 | **LCD Parallel Port** | FSMC 8080 Bus | `PD/PE/PF/PG` | 240x240 ST7789 IPS LCD display |
 | **UART TX / RX** | USART1 | `PA9` / `PA10` | 115200 baud, 8-N-1 |
 
-> **Board notes:** P2 is the 20x2 header on the right edge of the RT-Spark. GND pins include 6, 14, 20, 25, and 39; 3.3 V is on pins 1 and 17. The on-board keys are `LEFT=PC0`, `DOWN=PC1`, `UP=PC5`, `RIGHT=PC4`; they act as B1-B4 in bench mode. The on-board RGB LED is active-LOW and is not used; the lab uses external active-HIGH LEDs on PG5/PG6/PG7. Button 1 no longer uses PB0, so the on-board buzzer net is free.
+> **Board notes:** P2 is the 20x2 header on the right edge of the RT-Spark. GND pins include 6, 14, 20, 25, and 39; 3.3 V is on pins 1 and 17. The on-board keys are `LEFT=PC0` (B1), `DOWN=PC1` (B2), `UP=PC5` (B3), `RIGHT=PC4` (USER play/pause). The on-board RGB LED is active-LOW and is not used; the lab uses external active-HIGH LEDs on PG5/PG6/PG7. Button 1 no longer uses PB0; the onboard active buzzer on PB0 ticks note onsets as an audible fallback.
 
 ### 2.1 Minimum Bench Components
 
@@ -61,12 +63,12 @@ The board's LCD, ST-Link UART, and four on-board keys work without extra parts. 
 
 | Part | Qty | Connection / notes |
 | :--- | :-- | :--- |
-| External pushbutton | 1 | USER play/pause: `PA0` (P2 pin 12) to GND |
+| External pushbutton | 1 | USER play/pause: `PA0` (P2 pin 12) to GND (optional; on-board RIGHT also works) |
 | Red, green, blue LEDs | 3 | `PG5` (pin 23), `PG6` (26), `PG7` (28); each through 330 $\Omega$ to GND |
 | 10 k$\Omega$ potentiometer | 1 | Wiper to `PA1` (pin 11); ends to 3.3 V and GND |
 | Speaker or piezo | 1 | `PB6` (pin 5) → 100 $\Omega$ → speaker → GND |
 | Breadboard + jumpers | 1 set | Use 3.3 V (pins 1/17) and GND (6/14/20/25/39) |
-| Four external buttons | optional | B1-B4 on P2 pins 16/19/22/21 to GND; the on-board keys already substitute |
+| Four external buttons | optional | B1-B4 on P2 pins 16/19/22/21 to GND; on-board LEFT/DOWN/UP substitute B1-B3, B4 is external only |
 
 The on-board ES8388 codec and 3.5 mm jack are **not** used by this firmware; audio is the `PB6` PWM tone output. If the speaker is a dynamic 8 $\Omega$ type, drive it through an NPN transistor (1 k$\Omega$ base resistor) instead of loading the GPIO; a piezo is fine with the 100 $\Omega$ resistor.
 
@@ -94,7 +96,7 @@ pio run -e black_f407zg
 ```
 - **Target:** STM32F407ZGT6
 - **Result:** Successfully compiles with 0 errors and 0 warnings.
-- **Footprint:** 37,152 B Flash (3.5%), 41,924 B RAM (32.0%).
+- **Footprint:** 39,908 B Flash (3.8%), 41,944 B RAM (32.0%).
 
 ### Native Unit Tests
 ```bash
@@ -129,7 +131,7 @@ Flash with `pio run -e black_f407zg -t upload`, then open a serial terminal at 1
 | 4 | Hold B2 (on-board DOWN or `PG1`, pin 19) + B3 (on-board UP or `PG2`, pin 22) (binary 110), press Button 1 | Candidate = Symphony No. 40 shown; green LED on; 5 s countdown ticks | Song select + confirmation message + green LED |
 | 5 | Press Button 1 again within 5 s | Song starts, blue LED on, LCD shows title + composer | Confirm + playing state |
 | 6 | Do nothing for 5 s after selecting (new selection) | Countdown expires, previous playback continues normally | 5-second Timeout |
-| 7 | Press USER on PA0 (P2 pin 12) to GND | Playback pauses, red LED on, LCD shows PAUSED, UART prints `[BTN] pause` | USER stop/play + red LED |
+| 7 | Press USER — on-board RIGHT (PC4) or PA0 (P2 pin 12) to GND | Playback pauses, red LED on, LCD shows PAUSED, UART prints `[BTN] pause` | USER stop/play + red LED |
 | 8 | Press USER again | Playback resumes from the current note, blue LED on, UART prints `[BTN] resume` | USER stop/play |
 | 9 | Turn the potentiometer on PA1 (P2 pin 11) | Volume % bar on LCD changes, loudness changes | Volume control |
 | 10 | Confirm any song and listen to the speaker on PB6 (P2 pin 5) | Notes play at the tempo of the selected song, loop when finished | Ticker-driven music playback |

@@ -27,17 +27,17 @@ extern "C" {
 #define USER_BTN_PIN                GPIO_PIN_0
 #define USER_BTN_PORT               GPIOA
 
-/* Bench mode: the four on-board keys can act as B1-B4.
- * LEFT=PC0 (B1), DOWN=PC1 (B2), UP=PC5 (B3), RIGHT=PC4 (B4).
- * All active LOW with internal pull-up. */
+/* Bench mode: on-board keys substitute B1-B3 and USER.
+ * LEFT=PC0 (B1), DOWN=PC1 (B2), UP=PC5 (B3), RIGHT=PC4 (USER play/pause).
+ * All active LOW with internal pull-up. External B4 stays on PG3. */
 #define ONBOARD_BTN1_PIN            GPIO_PIN_0
 #define ONBOARD_BTN1_PORT           GPIOC
 #define ONBOARD_BTN2_PIN            GPIO_PIN_1
 #define ONBOARD_BTN2_PORT           GPIOC
 #define ONBOARD_BTN3_PIN            GPIO_PIN_5
 #define ONBOARD_BTN3_PORT           GPIOC
-#define ONBOARD_BTN4_PIN            GPIO_PIN_4
-#define ONBOARD_BTN4_PORT           GPIOC
+#define ONBOARD_USER_PIN            GPIO_PIN_4
+#define ONBOARD_USER_PORT           GPIOC
 
 /* External RGB LEDs on the P2 header (active HIGH).
  * P2 pins: PG5=23 (red), PG6=26 (green), PG7=28 (blue).
@@ -55,6 +55,11 @@ extern "C" {
  * PB6 -> 100 ohm -> speaker -> GND. */
 #define AUDIO_PIN                   GPIO_PIN_6
 #define AUDIO_PORT                  GPIOB
+
+/* Onboard active buzzer (fallback audible output when no external speaker
+ * is wired). Active-high on PB0. */
+#define BUZZER_PIN                  GPIO_PIN_0
+#define BUZZER_PORT                 GPIOB
 
 /* Potentiometer ADC Pin (PA1 / ADC1 Channel 1) */
 #define POT_ADC_PIN                 GPIO_PIN_1

@@ -347,6 +347,73 @@ void lcd_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t colo
     }
 }
 
+static uint16_t lcd_isqrt_u16(uint32_t n) {
+    if (n == 0) return 0;
+    uint32_t x = n;
+    uint32_t y = (x + 1u) >> 1;
+    while (y < x) {
+        x = y;
+        y = (x + n / x) >> 1;
+    }
+    return (uint16_t)x;
+}
+
+void lcd_fill_round_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                         uint16_t radius, uint16_t color) {
+    if (w == 0 || h == 0) return;
+    if (x >= lcddev.width || y >= lcddev.height) return;
+    if (x + w > lcddev.width) w = lcddev.width - x;
+    if (y + h > lcddev.height) h = lcddev.height - y;
+    if (radius > w / 2) radius = w / 2;
+    if (radius > h / 2) radius = h / 2;
+
+    if (!lcd_lock(100)) return;
+    for (uint16_t row = 0; row < h; row++) {
+        uint16_t inset = 0;
+        if (radius > 0) {
+            if (row < radius) {
+                int32_t dy = (int32_t)(radius - 1 - row);
+                inset = (uint16_t)(radius - lcd_isqrt_u16((uint32_t)((int32_t)radius * radius - dy * dy)));
+            } else if (row >= h - radius) {
+                int32_t dy = (int32_t)(row - (h - radius));
+                inset = (uint16_t)(radius - lcd_isqrt_u16((uint32_t)((int32_t)radius * radius - dy * dy)));
+            }
+        }
+        if ((uint32_t)inset * 2u >= w) continue;
+        uint16_t x0 = (uint16_t)(x + inset);
+        uint16_t x1 = (uint16_t)(x + w - 1 - inset);
+        lcd_address_set(x0, (uint16_t)(y + row), x1, (uint16_t)(y + row));
+        for (uint16_t col = x0; col <= x1; col++) {
+            lcd_write_half_word(color);
+        }
+    }
+    lcd_unlock();
+}
+
+void lcd_fill_circle(uint16_t cx, uint16_t cy, uint16_t radius, uint16_t color) {
+    if (radius == 0) {
+        lcd_draw_point(cx, cy, color);
+        return;
+    }
+    if (!lcd_lock(100)) return;
+    for (int32_t dy = -(int32_t)radius; dy <= (int32_t)radius; dy++) {
+        int32_t row = (int32_t)cy + dy;
+        if (row < 0 || row >= lcddev.height) continue;
+        int32_t rem = (int32_t)radius * radius - dy * dy;
+        uint16_t half = lcd_isqrt_u16((uint32_t)rem);
+        int32_t x0 = (int32_t)cx - (int32_t)half;
+        int32_t x1 = (int32_t)cx + (int32_t)half;
+        if (x1 < 0 || x0 >= lcddev.width) continue;
+        if (x0 < 0) x0 = 0;
+        if (x1 >= lcddev.width) x1 = lcddev.width - 1;
+        lcd_address_set((uint16_t)x0, (uint16_t)row, (uint16_t)x1, (uint16_t)row);
+        for (int32_t col = x0; col <= x1; col++) {
+            lcd_write_half_word(color);
+        }
+    }
+    lcd_unlock();
+}
+
 void lcd_clear_screen(uint16_t color) {
     if (lcd_lock(100)) {
         uint32_t totalpoint = (uint32_t)lcddev.width * lcddev.height;
@@ -446,6 +513,50 @@ void lcd_draw_string(uint16_t x, uint16_t y, const char* str, uint16_t fg_color,
     lcd_show_string(x, y, str, fg_color, bg_color);
 }
 
+void lcd_draw_char_scaled(uint16_t x, uint16_t y, char c,
+                          uint16_t fg_color, uint16_t bg_color, uint8_t scale) {
+    if (scale <= 1) {
+        lcd_show_char(x, y, c, fg_color, bg_color);
+        return;
+    }
+    if (c < ' ' || c > '~') c = ' ';
+    uint16_t cw = (uint16_t)8 * scale;
+    uint16_t ch = (uint16_t)16 * scale;
+    if ((uint32_t)x + cw > lcddev.width || (uint32_t)y + ch > lcddev.height) return;
+
+    uint16_t font_offset = (uint16_t)(c - ' ') * 16;
+    if (!lcd_lock(100)) return;
+    lcd_address_set(x, y, (uint16_t)(x + cw - 1), (uint16_t)(y + ch - 1));
+    for (int r = 0; r < 16; r++) {
+        uint8_t line = asc2_1608[font_offset + r];
+        for (uint8_t sy = 0; sy < scale; sy++) {
+            for (int b = 0; b < 8; b++) {
+                uint16_t px = (line & (0x80 >> b)) ? fg_color : bg_color;
+                for (uint8_t sx = 0; sx < scale; sx++) {
+                    lcd_write_half_word(px);
+                }
+            }
+        }
+    }
+    lcd_unlock();
+}
+
+void lcd_draw_text_scaled(uint16_t x, uint16_t y, const char* str,
+                          uint16_t fg_color, uint16_t bg_color, uint8_t scale) {
+    if (!str || scale == 0) return;
+    if (scale == 1) {
+        lcd_show_string(x, y, str, fg_color, bg_color);
+        return;
+    }
+    uint16_t cw = (uint16_t)8 * scale;
+    uint16_t cur_x = x;
+    while (*str) {
+        if ((uint32_t)cur_x + cw > lcddev.width) break;
+        lcd_draw_char_scaled(cur_x, y, *str++, fg_color, bg_color, scale);
+        cur_x = (uint16_t)(cur_x + cw);
+    }
+}
+
 static uint8_t s_cursor_col = 0;
 static uint8_t s_cursor_row = 0;
 
@@ -511,6 +622,10 @@ void lcd_set_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) { (void)
 void lcd_address_set(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2) { (void)x1; (void)y1; (void)x2; (void)y2; }
 void lcd_write_half_word(uint16_t da) { (void)da; }
 void lcd_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color) { (void)x; (void)y; (void)w; (void)h; (void)color; }
+void lcd_fill_round_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t radius, uint16_t color) { (void)x; (void)y; (void)w; (void)h; (void)radius; (void)color; }
+void lcd_fill_circle(uint16_t cx, uint16_t cy, uint16_t radius, uint16_t color) { (void)cx; (void)cy; (void)radius; (void)color; }
+void lcd_draw_char_scaled(uint16_t x, uint16_t y, char c, uint16_t fg_color, uint16_t bg_color, uint8_t scale) { (void)x; (void)y; (void)c; (void)fg_color; (void)bg_color; (void)scale; }
+void lcd_draw_text_scaled(uint16_t x, uint16_t y, const char* str, uint16_t fg_color, uint16_t bg_color, uint8_t scale) { (void)x; (void)y; (void)str; (void)fg_color; (void)bg_color; (void)scale; }
 void lcd_clear_screen(uint16_t color) { (void)color; memset(s_line1, 0, sizeof(s_line1)); memset(s_line2, 0, sizeof(s_line2)); }
 void lcd_clear(void) { lcd_clear_screen(0); }
 void lcd_draw_point(uint16_t x, uint16_t y, uint16_t color) { (void)x; (void)y; (void)color; }

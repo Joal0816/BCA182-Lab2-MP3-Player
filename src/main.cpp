@@ -2,6 +2,7 @@
 #include "hardware_config.h"
 #include "app_tasks.h"
 #include "lcd_driver.h"
+#include "led_matrix.h"
 #include "audio_engine.h"
 
 #include "FreeRTOS.h"
@@ -68,9 +69,9 @@ static void MX_GPIO_Init(void) {
     GPIO_InitStruct.Pull = GPIO_PULLUP;
     HAL_GPIO_Init(USER_BTN_PORT, &GPIO_InitStruct);
 
-    /* On-board keys as B1-B4: PC0/LEFT, PC1/DOWN, PC5/UP, PC4/RIGHT */
+    /* On-board keys: PC0/LEFT=B1, PC1/DOWN=B2, PC5/UP=B3, PC4/RIGHT=USER */
     GPIO_InitStruct.Pin = ONBOARD_BTN1_PIN | ONBOARD_BTN2_PIN |
-                          ONBOARD_BTN3_PIN | ONBOARD_BTN4_PIN;
+                          ONBOARD_BTN3_PIN | ONBOARD_USER_PIN;
     GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
     GPIO_InitStruct.Pull = GPIO_PULLUP;
     HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
@@ -184,8 +185,8 @@ static void print_instructions(void) {
     printf("  - B1: on-board LEFT or PG0(p16)\r\n");
     printf("  - B2: on-board DOWN or PG1(p19)\r\n");
     printf("  - B3: on-board UP   or PG2(p22)\r\n");
-    printf("  - B4: on-board RIGHT or PG3(p21)\r\n");
-    printf("  - USER (Play/Pause): PA0(p12) to GND\r\n");
+    printf("  - B4: external PG3(p21) only\r\n");
+    printf("  - USER (Play/Pause/Stop): on-board RIGHT or PA0(p12) to GND\r\n");
     printf("  - Potentiometer PA1(p11): Volume Control [0-100%%]\r\n");
     printf("Status LEDs (active HIGH):\r\n");
     printf("  - RED PG5(p23): Paused\r\n");
@@ -205,21 +206,23 @@ int main(void) {
     MX_USART1_UART_Init();
     MX_ADC1_Init();
     lcd_init();
+    led_matrix_init();
     audio_engine_init();
 
     print_instructions();
 
-    /* Test drawing on screen immediately upon boot */
-    lcd_clear();
-    lcd_draw_string(56, 40, "== MP3 PLAYER ==", LCD_COLOR_GREEN, LCD_COLOR_BLACK);
-    lcd_draw_line(20, 70, 220, 70, LCD_COLOR_CYAN);
-    lcd_draw_string(32, 100, "Starting Player...", LCD_COLOR_WHITE, LCD_COLOR_BLACK);
+    /* Boot splash */
+    lcd_clear_screen(UI_BG);
+    lcd_fill_round_rect(100, 76, 40, 4, 2, UI_ACCENT);
+    lcd_draw_text_scaled(40, 92, "MP3 PLAYER", UI_TEXT, UI_BG, 2);
+    lcd_draw_string(60, 136, "BCA 182 - LAB 2", UI_MUTED, UI_BG);
+    lcd_draw_string(80, 196, "Loading...", UI_ACCENT, UI_BG);
     HAL_Delay(300);
 
     /* Create FreeRTOS application tasks */
-    xTaskCreate(update_lcd_leds_thread, "LCD_LED", 512, NULL, 2, NULL);
-    xTaskCreate(polling_buttons, "Buttons", 512, NULL, 3, NULL);
-    xTaskCreate(adjust_volume, "Volume", 256, NULL, 1, NULL);
+    xTaskCreate(update_lcd_leds_thread, "LCD_LED", 1024, NULL, 2, NULL);
+    xTaskCreate(polling_buttons, "Buttons", 768, NULL, 3, NULL);
+    xTaskCreate(adjust_volume, "Volume", 384, NULL, 1, NULL);
 
     /* Start FreeRTOS scheduler */
     vTaskStartScheduler();

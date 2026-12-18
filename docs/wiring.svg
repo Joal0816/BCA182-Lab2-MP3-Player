@@ -14,7 +14,7 @@
   </style>
   <g font-size="14" fill="currentColor">
     <text x="500" y="30" text-anchor="middle" font-size="21" font-weight="700">RT-Spark complete wiring diagram</text>
-    <text x="500" y="52" text-anchor="middle" font-size="12" fill="var(--muted)">LCD, on-board keys, and ST-Link UART stay on the board. The parts below are external.</text>
+    <text x="500" y="52" text-anchor="middle" font-size="12" fill="var(--muted)">LCD, on-board keys, and ST-Link UART stay on the board. On-board LEFT/DOWN/UP = B1/B2/B3; RIGHT = USER play/pause.</text>
     <text x="40" y="76" font-size="12" fill="var(--muted)">P2 pin 1 is the square pad nearest the Wi-Fi module. Verify it with a multimeter before wiring.</text>
 
     <!-- Legend -->
@@ -31,7 +31,7 @@
 
     <g font-size="11" fill="var(--muted)">
       <text x="56" y="145">BUTTONS B1-B4</text>
-      <text x="56" y="320">USER PLAY/PAUSE</text>
+      <text x="56" y="320">USER PLAY/PAUSE (or on-board RIGHT)</text>
       <text x="56" y="390">STATUS LEDS</text>
       <text x="56" y="560">VOLUME</text>
       <text x="56" y="700">AUDIO</text>
@@ -52,11 +52,11 @@
     <!-- Group boxes -->
     <rect x="320" y="130" width="560" height="180" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 5"/>
     <text x="336" y="150" font-size="14" font-weight="600">4 SONG BUTTONS</text>
-    <text x="336" y="166" font-size="11" fill="var(--muted)">OPTIONAL - on-board LEFT/DOWN/UP/RIGHT already do this</text>
+    <text x="336" y="166" font-size="11" fill="var(--muted)">OPTIONAL - on-board LEFT/DOWN/UP substitute B1-B3; B4 is external only</text>
 
     <rect x="320" y="315" width="560" height="70" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
     <text x="336" y="334" font-size="14" font-weight="600">USER BUTTON</text>
-    <text x="336" y="350" font-size="11" fill="var(--muted)">required - press connects PA0 to GND</text>
+    <text x="336" y="350" font-size="11" fill="var(--muted)">press connects PA0 to GND; on-board RIGHT (PC4) also play/pause</text>
 
     <rect x="320" y="390" width="560" height="150" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5"/>
     <text x="336" y="410" font-size="14" font-weight="600">STATUS LEDS</text>
@@ -177,10 +177,10 @@
     <g font-size="12" fill="var(--muted)">
       <text x="58" y="862">MINIMUM: 1 USER button, 3 LEDs (red/green/blue), 3 x 330 ohm, 1 x 10 kohm linear pot,</text>
       <text x="58" y="880">1 passive piezo, 1 x 100 ohm, breadboard, jumper wires.</text>
-      <text x="58" y="902">OPTIONAL: 4 song buttons on P2 pins 16/19/22/21 to GND; the on-board LEFT/DOWN/UP/RIGHT already work.</text>
+      <text x="58" y="902">OPTIONAL: 4 song buttons on P2 pins 16/19/22/21 to GND; on-board LEFT/DOWN/UP substitute B1-B3, RIGHT is play/pause.</text>
       <text x="58" y="924">LED: long leg (+) to the resistor, short leg (-) to GND. Button: one side to the pin, one side to GND.</text>
       <text x="58" y="946">Pot: outer legs to 3.3V and GND, middle wiper to PA1. Never put 5V on a GPIO.</text>
-      <text x="58" y="968">Audio: passive piezo is easiest. For an 8 ohm speaker, use an NPN transistor driver.</text>
+      <text x="58" y="968">Audio: passive piezo on PB6. Onboard PB0 active buzzer ticks note onsets as fallback.</text>
     </g>
   </g>
 </svg>

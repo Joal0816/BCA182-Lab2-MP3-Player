@@ -13,11 +13,13 @@ static const Song* s_active_song = nullptr;
 static uint16_t s_note_idx = 0;
 static bool s_playing = false;
 static uint32_t s_note_ms_remaining = 0;
+static uint32_t s_buzzer_ms_remaining = 0;
 
 static void audio_set_frequency(float freq_hz, float volume_gain) {
     if (freq_hz <= 0.0f || volume_gain <= 0.001f) {
         // Silence
         __HAL_TIM_SET_COMPARE(&s_htim4, TIM_CHANNEL_1, 0);
+        HAL_GPIO_WritePin(BUZZER_PORT, BUZZER_PIN, GPIO_PIN_RESET);
         return;
     }
 
@@ -59,6 +61,20 @@ static void audio_start_current_note(void) {
 
     audio_apply_current_note();
 
+    // Onboard active buzzer fallback: onset tick whose duration scales with
+    // volume (1..25 ms), so the fixed-pitch buzzer still tracks the pot.
+    float note_period_ms = s_active_song->note[s_note_idx];
+    uint8_t volume_pct = volume_get_level();
+    if (note_period_ms > 0.0f && volume_pct > 0u) {
+        uint32_t pulse_ms = ((uint32_t)volume_pct * 25u) / 100u;
+        if (pulse_ms == 0u) pulse_ms = 1u;
+        HAL_GPIO_WritePin(BUZZER_PORT, BUZZER_PIN, GPIO_PIN_SET);
+        s_buzzer_ms_remaining = pulse_ms;
+    } else {
+        HAL_GPIO_WritePin(BUZZER_PORT, BUZZER_PIN, GPIO_PIN_RESET);
+        s_buzzer_ms_remaining = 0;
+    }
+
     // Duration in seconds: beat * tempo * 4.0
     float duration_s = s_active_song->beat[s_note_idx] * s_active_song->tempo * 4.0f;
     if (duration_s < 0.02f) duration_s = 0.02f;
@@ -87,6 +103,12 @@ static void audio_next_note(void) {
  * (configTICK_RATE_HZ = 1000), giving millisecond note timing accuracy. */
 static void audio_ticker_cb(void) {
     if (!s_playing) return;
+    if (s_buzzer_ms_remaining > 0) {
+        s_buzzer_ms_remaining--;
+        if (s_buzzer_ms_remaining == 0) {
+            HAL_GPIO_WritePin(BUZZER_PORT, BUZZER_PIN, GPIO_PIN_RESET);
+        }
+    }
     if (s_note_ms_remaining > 0) {
         s_note_ms_remaining--;
     }
@@ -106,6 +128,15 @@ void audio_engine_init(void) {
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
     GPIO_InitStruct.Alternate = GPIO_AF2_TIM4;
     HAL_GPIO_Init(AUDIO_PORT, &GPIO_InitStruct);
+
+    /* Onboard active buzzer fallback (PB0, idle LOW). */
+    HAL_GPIO_WritePin(BUZZER_PORT, BUZZER_PIN, GPIO_PIN_RESET);
+    GPIO_InitStruct.Pin = BUZZER_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    GPIO_InitStruct.Alternate = 0;
+    HAL_GPIO_Init(BUZZER_PORT, &GPIO_InitStruct);
 
     s_htim4.Instance = TIM4;
     s_htim4.Init.Prescaler = 84 - 1;
@@ -138,6 +169,7 @@ void audio_engine_play_song(uint8_t song_index) {
 void audio_engine_pause(void) {
     // Keep s_note_idx and s_note_ms_remaining so resume continues the note.
     s_playing = false;
+    s_buzzer_ms_remaining = 0;
     s_note_ticker.detach();
     audio_set_frequency(0, 0);
 }
@@ -159,6 +191,7 @@ void audio_engine_resume(void) {
 
 void audio_engine_stop(void) {
     s_playing = false;
+    s_buzzer_ms_remaining = 0;
     s_note_ticker.detach();
     s_note_idx = 0;
     s_note_ms_remaining = 0;

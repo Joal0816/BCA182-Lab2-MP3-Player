@@ -35,6 +35,26 @@ extern "C" {
 #define LGRAYBLUE                   0XA651
 #define LBBLUE                      0X2B12
 
+/* RGB565 helper and modern UI palette */
+#ifndef RGB565
+#define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
+#endif
+
+#define UI_BG         RGB565(12, 16, 28)
+#define UI_SURFACE    RGB565(24, 33, 52)
+#define UI_SURFACE2   RGB565(40, 52, 76)
+#define UI_TEXT       RGB565(241, 245, 249)
+#define UI_TEXT_DIM   RGB565(203, 213, 225)
+#define UI_MUTED      RGB565(148, 163, 184)
+#define UI_SELECTED   RGB565(18, 56, 48)
+#define UI_PREVIEW_BG RGB565(52, 40, 14)
+#define UI_ACCENT     RGB565(56, 189, 248)
+#define UI_GREEN      RGB565(52, 211, 153)
+#define UI_RED        RGB565(248, 113, 113)
+#define UI_AMBER      RGB565(251, 191, 36)
+#define UI_BLUE       RGB565(96, 165, 250)
+#define UI_CHIP_TEXT  RGB565(10, 15, 25)
+
 /* Aliases for LCD_COLOR_* definitions */
 #define LCD_COLOR_BLACK             BLACK
 #define LCD_COLOR_WHITE             WHITE
@@ -134,9 +154,32 @@ void lcd_address_set(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2);
 void lcd_write_half_word(uint16_t da);
 
 /**
- * @brief Fill a rectangular region with color.
+ * @brief Draw a rectangular region with color.
  */
 void lcd_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
+
+/**
+ * @brief Draw a filled rounded rectangle with corner radius.
+ */
+void lcd_fill_round_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                         uint16_t radius, uint16_t color);
+
+/**
+ * @brief Draw a filled circle centered at (cx, cy).
+ */
+void lcd_fill_circle(uint16_t cx, uint16_t cy, uint16_t radius, uint16_t color);
+
+/**
+ * @brief Draw one 8x16 glyph scaled by an integer factor (1 = original).
+ */
+void lcd_draw_char_scaled(uint16_t x, uint16_t y, char c,
+                          uint16_t fg_color, uint16_t bg_color, uint8_t scale);
+
+/**
+ * @brief Draw a string using the 8x16 font scaled by an integer factor.
+ */
+void lcd_draw_text_scaled(uint16_t x, uint16_t y, const char* str,
+                          uint16_t fg_color, uint16_t bg_color, uint8_t scale);
 
 /**
  * @brief Clear LCD screen with specified color.
