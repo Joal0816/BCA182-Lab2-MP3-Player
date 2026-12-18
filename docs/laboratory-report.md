@@ -99,20 +99,24 @@ On-board bench check (2026-12-18, RT-Spark Spark-1 HW V1.1, COM7 UART):
   and PB6 PWM output confirmed by driving an LED from PB6.
 - **Omitted / not verified:** external passive piezo produced no output in
   direct PB6/3.3 V tests, so the external speaker/piezo was omitted from the
-  demo; external B1–B4/USER buttons on PG0–PG3/PA0; 5 s timeout visual
-  revert; ES8388 3.5 mm jack path (not implemented). Audio feedback in the
-  demo comes from the onboard PB0 active buzzer (note-onset ticks).
+  demo; external pushbuttons were omitted (on-board LEFT/DOWN/UP provide
+  B1/B2/B3 and RIGHT provides USER play/pause; external B4 on PG3 is not
+  wired; playlist taps reach all 8 songs); 5 s timeout visual revert; ES8388
+  3.5 mm jack path (not implemented). Audio feedback in the demo comes from
+  the onboard PB0 active buzzer (note-onset ticks).
 - Audio uses the PB6 PWM tone path, not the ES8388 codec/3.5 mm jack. The PWM
   path is documented in the README; instructor approval or an ES8388 port is
   still required if the jack is mandatory. The PB0 onboard active buzzer is
   an audible fallback only (fixed pitch); a piezo/speaker on PB6 is needed
   for the melody.
-- On-board RIGHT is USER play/pause; external B4 is on PG3 only. External
-  B1–B4 (PG0–PG3) and USER (PA0) remain available for the graded demo, which
-  should use the external buttons, RGB LEDs, potentiometer, and speaker.
-- Remaining bench checks not yet individually recorded: external RGB LED
-  colors (blue/red/green), 5-second timeout visual countdown/revert, and
-  audible melody on a PB6 speaker/piezo (buzzer fallback confirmed working).
+- **External pushbuttons deviation:** Lab PDF §2/§3.1 lists 5 external push
+  buttons; this submission uses the on-board keys instead (LEFT=B1,
+  DOWN=B2, UP=B3, RIGHT=USER). External RGB LEDs and the potentiometer were
+  wired and verified; the external speaker is omitted.
+- Remaining bench checks not yet individually recorded: full external RGB
+  LED state sequence (red paused indication confirmed), 5-second timeout
+  visual countdown/revert, and audible melody on a PB6 speaker/piezo
+  (buzzer fallback confirmed working).
 - Potentiometer volume verified on PA1 (percentage tracks rotation; note
   that a passive piezo's loudness is largely independent of PWM duty cycle).
 - `docs/wiring.svg` / the README wiring table are the authoritative wiring

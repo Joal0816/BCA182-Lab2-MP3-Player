@@ -64,7 +64,7 @@ The Lab Activity 2 PDF §2/§3.1 hardware list requires external parts: breadboa
 | Part | Qty | Connection / notes |
 | :--- | :-- | :--- |
 | External pushbuttons B1–B4 | 4 | Lab requirement: P2 pins 16/19/22/21 (PG0–PG3) to GND; on-board LEFT/DOWN/UP substitute B1–B3 for bench testing; B4 is external only |
-| External USER pushbutton | 1 | Lab requirement: `PA0` (P2 pin 12) to GND; on-board RIGHT is a bench substitute only |
+| External USER pushbutton | 1 | Lab requirement: `PA0` (P2 pin 12) to GND; on-board RIGHT is a bench substitute only (external pushbuttons omitted in this submission) |
 | Red, green, blue LEDs | 3 | Lab requirement: `PG5` (pin 23), `PG6` (26), `PG7` (28); each through 330 $\Omega$ to GND |
 | 10 k$\Omega$ potentiometer | 1 | Lab requirement: wiper to `PA1` (pin 11); ends to 3.3 V and GND (wired and verified) |
 | Speaker (ABI-001-RC) | 1 | Lab requirement: via 3.5 mm ES8388 jack. Current firmware instead drives `PB6` (pin 5) → 100 $\Omega$ → piezo/speaker → GND (documented deviation); onboard PB0 buzzer only ticks note onsets |
@@ -123,7 +123,7 @@ pio check -e black_f407zg --severity high --severity medium
 Run through this once on the RT-Spark board to verify every lab requirement on hardware.
 Flash with `pio run -e black_f407zg -t upload`, then open a serial terminal at 115200 baud.
 
-**Bench status (2026-12-18/19):** LCD, on-board keys, selection/confirm, play/pause, UART logs, pot volume %, volume-scaled buzzer feedback, 3 external RGB LEDs (PG5/PG6/PG7 via 330 Ω), and PB6 PWM (LED test) are verified on the board. The external passive piezo produced no output in direct tests and is omitted; audio feedback uses the onboard PB0 active buzzer. The ABI-001-RC/ES8388 jack speaker, 5 s timeout visual revert, and external wired buttons remain unverified / documented deviations.
+**Bench status (2026-12-18/19):** LCD, on-board keys, selection/confirm, play/pause, UART logs, pot volume %, volume-scaled buzzer feedback, 3 external RGB LEDs (PG5/PG6/PG7 via 330 Ω), and PB6 PWM (LED test) are verified on the board. The external passive piezo produced no output in direct tests and is omitted; audio feedback uses the onboard PB0 active buzzer. External pushbuttons are omitted (on-board LEFT/DOWN/UP = B1/B2/B3, RIGHT = USER; external B4 only enables binary bit 0). The ABI-001-RC/ES8388 jack speaker, 5 s timeout visual revert, and external wired buttons remain unverified / documented deviations.
 
 | # | Action | Expected result | Lab requirement |
 | :-- | :--- | :--- | :--- |
